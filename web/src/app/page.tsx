@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import PlanView, { type ScheduleTask } from "@/components/PlanView";
 
 type Camera = { id: string; name: string; status: string };
 type Clip = {
@@ -24,6 +25,7 @@ type AiReport = {
 };
 
 type View = "live" | "clips" | "analysis";
+type Section = "cameras" | "plan";
 
 function todayStr() {
   return new Date().toISOString().slice(0, 10);
@@ -68,16 +70,32 @@ export default function Home() {
   const [today, setToday] = useState<string | null>(null);
   const [date, setDate] = useState<string | null>(null);
   const [clock, setClock] = useState<string | null>(null);
+  const [osd, setOsd] = useState<string | null>(null);
   const [view, setView] = useState<View>("live");
+  const [section, setSection] = useState<Section>("cameras");
+  const [scheduleTasks, setScheduleTasks] = useState<ScheduleTask[]>([]);
 
   // Clock + "today" only ever get read after mount, never during render.
   useEffect(() => {
-    setClock(clockStr());
+    const tick = () => {
+      const now = new Date();
+      setClock(clockStr());
+      setOsd(`${now.toISOString().slice(0, 10)} ${clockStr()}`);
+    };
+    tick();
     const t = todayStr();
     setToday(t);
     setDate((cur) => cur ?? t);
-    const timer = setInterval(() => setClock(clockStr()), 1000);
+    const timer = setInterval(tick, 1000);
     return () => clearInterval(timer);
+  }, []);
+
+  // Plan tab's schedule, seeded once server-side on first request.
+  useEffect(() => {
+    fetch("/api/schedule")
+      .then((r) => r.json())
+      .then((d: { tasks: ScheduleTask[] }) => setScheduleTasks(d.tasks ?? []))
+      .catch(() => {});
   }, []);
 
   // Camera roster, so a worker started after the page loads still shows up.
@@ -192,7 +210,11 @@ export default function Home() {
         </div>
       </header>
 
-      {cameras.length === 0 ? (
+      {section === "plan" ? (
+        <main className="flex-1 px-5 py-5">
+          <PlanView tasks={scheduleTasks} />
+        </main>
+      ) : cameras.length === 0 ? (
         <div className="flex flex-1 items-center justify-center p-8 text-center text-sm text-zinc-400">
           No cameras yet. Start the ingestion worker (see{" "}
           <code className="rounded bg-white/10 px-1 py-0.5">ingestion/worker.py</code>
@@ -298,6 +320,11 @@ export default function Home() {
                           <span className="absolute right-1.5 top-1.5 rounded bg-black/70 px-1.5 py-0.5 font-mono text-[10px] text-zinc-300">
                             {camNumber.get(c.id)}
                           </span>
+                          {osd && (
+                            <span className="absolute bottom-1.5 left-1.5 rounded bg-black/70 px-1.5 py-0.5 font-mono text-[9px] tabular-nums text-zinc-400">
+                              {osd}
+                            </span>
+                          )}
                         </div>
                         <div className="border-t border-white/10 bg-black/40 px-2 py-1.5">
                           <p className="truncate font-mono text-[11px] uppercase tracking-wide text-zinc-300">
@@ -332,6 +359,11 @@ export default function Home() {
                         <span className="h-1.5 w-1.5 rounded-full bg-red-500" /> LIVE
                         &middot; {camNumber.get(focusCamera.id)} {focusCamera.name}
                       </span>
+                      {osd && (
+                        <span className="absolute bottom-2 left-2 rounded bg-black/70 px-2 py-0.5 font-mono text-[10px] tabular-nums text-zinc-400">
+                          {osd}
+                        </span>
+                      )}
                     </div>
                     {focusReport ? (
                       <div className="border-t border-white/10 bg-black/40 p-3">
@@ -430,12 +462,22 @@ export default function Home() {
       )}
 
       <nav className="flex border-t border-white/10 text-xs">
-        <div className="flex-1 py-3 text-center font-mono uppercase tracking-wide text-white">
+        <button
+          onClick={() => setSection("cameras")}
+          className={`flex-1 py-3 text-center font-mono uppercase tracking-wide transition ${
+            section === "cameras" ? "text-white" : "text-zinc-600 hover:text-zinc-400"
+          }`}
+        >
           Cameras
-        </div>
-        <div className="flex-1 py-3 text-center font-mono uppercase tracking-wide text-zinc-600">
+        </button>
+        <button
+          onClick={() => setSection("plan")}
+          className={`flex-1 py-3 text-center font-mono uppercase tracking-wide transition ${
+            section === "plan" ? "text-white" : "text-zinc-600 hover:text-zinc-400"
+          }`}
+        >
           Plan
-        </div>
+        </button>
       </nav>
     </div>
   );
