@@ -194,24 +194,30 @@ export default function Home() {
   const focusReport = focusReports[0] ?? null;
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#241b26] font-sans text-zinc-100">
-      <header className="flex items-center justify-between border-b border-white/10 px-5 py-4">
-        <div>
-          <p className="font-mono text-[11px] uppercase tracking-widest text-zinc-400">
-            Eye Site &middot; demo
-          </p>
-          <h1 className="text-lg font-semibold">Your Site</h1>
-        </div>
-        <div className="text-right">
-          <p className="font-mono text-sm tabular-nums text-zinc-200">{clock ?? "--:--:--"}</p>
-          <p className="font-mono text-[11px] text-zinc-500">
-            {cameras.length === 0 ? "connecting..." : `${cameras.length} camera(s)`}
-          </p>
-        </div>
-      </header>
+    <div
+      className={`flex min-h-screen flex-col font-sans transition-colors ${
+        section === "plan" ? "bg-[#eef2f0] text-[#2b2230]" : "bg-[#241b26] text-zinc-100"
+      }`}
+    >
+      {section === "cameras" && (
+        <header className="flex items-center justify-between border-b border-white/10 px-5 py-4">
+          <div>
+            <p className="font-mono text-[11px] uppercase tracking-widest text-zinc-400">
+              Eye Site &middot; demo
+            </p>
+            <h1 className="text-lg font-semibold">Your Site</h1>
+          </div>
+          <div className="text-right">
+            <p className="font-mono text-sm tabular-nums text-zinc-200">{clock ?? "--:--:--"}</p>
+            <p className="font-mono text-[11px] text-zinc-500">
+              {cameras.length === 0 ? "connecting..." : `${cameras.length} camera(s)`}
+            </p>
+          </div>
+        </header>
+      )}
 
       {section === "plan" ? (
-        <main className="flex-1 px-5 py-5">
+        <main className="flex-1 px-5 py-6">
           <PlanView tasks={scheduleTasks} />
         </main>
       ) : cameras.length === 0 ? (
@@ -228,7 +234,7 @@ export default function Home() {
               <button
                 key={v}
                 onClick={() => setView(v)}
-                className={`rounded-md border px-3 py-1.5 text-xs font-mono uppercase tracking-wide transition ${
+                className={`rounded-sm border px-3 py-1.5 text-xs font-mono uppercase tracking-wide transition ${
                   view === v
                     ? "border-white bg-white text-[#241b26]"
                     : "border-white/20 text-zinc-300"
@@ -246,7 +252,7 @@ export default function Home() {
                 <button
                   key={d}
                   onClick={() => setDate(d)}
-                  className={`whitespace-nowrap rounded-md border px-3 py-1 text-xs font-mono transition ${
+                  className={`whitespace-nowrap rounded-sm border px-3 py-1 text-xs font-mono transition ${
                     d === date
                       ? "border-white bg-white text-[#241b26]"
                       : "border-white/20 text-zinc-400"
@@ -288,7 +294,7 @@ export default function Home() {
                       <button
                         key={c.id}
                         onClick={() => setFocusCameraId(c.id)}
-                        className={`overflow-hidden rounded-lg border text-left transition ${
+                        className={`overflow-hidden rounded-sm border text-left transition ${
                           isFocus
                             ? "border-white"
                             : "border-white/10 hover:border-white/30"
@@ -338,7 +344,7 @@ export default function Home() {
 
                 {/* expanded view of the camera tapped above */}
                 {focusCamera && (
-                  <div className="mt-4 overflow-hidden rounded-lg border border-white/10 bg-black">
+                  <div className="mt-4 overflow-hidden rounded-sm border border-white/10 bg-black">
                     <div className="relative aspect-video w-full bg-black">
                       {focusClip ? (
                         <video
@@ -380,7 +386,7 @@ export default function Home() {
                           {focusReport.activity_text}
                         </p>
                         {isRealHazard(focusReport.hazard_text) && (
-                          <p className="mt-2 border-l-2 border-red-500 pl-2 text-sm text-red-300">
+                          <p className="mt-2 border-l-2 border-[#c9a586] pl-2 text-sm text-[#d9bfa8]">
                             {focusReport.hazard_text}
                           </p>
                         )}
@@ -403,7 +409,7 @@ export default function Home() {
                 {dayClips.map((c) => (
                   <div
                     key={c.id}
-                    className="overflow-hidden rounded-lg border border-white/10 bg-black/40"
+                    className="overflow-hidden rounded-sm border border-white/10 bg-black/40"
                   >
                     <video
                       src={c.video_path}
@@ -431,7 +437,7 @@ export default function Home() {
                   return (
                     <div
                       key={r.id}
-                      className="rounded-lg border border-white/10 bg-black/30 p-3"
+                      className="rounded-sm border border-white/10 bg-black/30 p-3"
                     >
                       <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-widest text-zinc-500">
                         <span>
@@ -448,7 +454,7 @@ export default function Home() {
                         {r.people_count ?? "?"} people. {r.activity_text}
                       </p>
                       {isRealHazard(r.hazard_text) && (
-                        <p className="mt-2 border-l-2 border-red-500 pl-2 text-sm text-red-300">
+                        <p className="mt-2 border-l-2 border-[#c9a586] pl-2 text-sm text-[#d9bfa8]">
                           {r.hazard_text}
                         </p>
                       )}
@@ -461,7 +467,7 @@ export default function Home() {
         </>
       )}
 
-      <nav className="flex border-t border-white/10 text-xs">
+      <nav className="flex border-t border-white/10 bg-[#241b26] text-xs">
         <button
           onClick={() => setSection("cameras")}
           className={`flex-1 py-3 text-center font-mono uppercase tracking-wide transition ${
