@@ -1,6 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+
+const SPRING = { type: "spring" as const, stiffness: 500, damping: 35 };
 
 export type ScheduleTask = {
   id: string;
@@ -133,29 +136,25 @@ export default function PlanView({ tasks }: { tasks: ScheduleTask[] }) {
         completed. An amber row is in progress. Tap a line to read its dates.
       </p>
 
-      <div className="mt-3 flex gap-2">
+      <div className="relative mt-3 flex gap-2 rounded-sm border p-1" style={{ borderColor: PLUM }}>
         <button
           onClick={() => setWithNames(false)}
-          className="px-3 py-2 text-xs font-mono uppercase tracking-wide transition-all duration-150 active:scale-95"
-          style={{
-            backgroundColor: !withNames ? PLUM : "transparent",
-            color: !withNames ? "#fff" : PLUM,
-            border: `1px solid ${PLUM}`,
-            boxShadow: !withNames ? "0 2px 10px rgba(58,45,60,0.25)" : "none",
-          }}
+          className="relative z-10 flex-1 px-3 py-1.5 text-xs font-mono uppercase tracking-wide transition-colors active:scale-95"
+          style={{ color: !withNames ? "#fff" : PLUM }}
         >
+          {!withNames && (
+            <motion.span layoutId="planTogglePill" transition={SPRING} className="absolute inset-0 -z-10 rounded-[2px]" style={{ backgroundColor: PLUM }} />
+          )}
           Whole picture
         </button>
         <button
           onClick={() => setWithNames(true)}
-          className="px-3 py-2 text-xs font-mono uppercase tracking-wide transition-all duration-150 active:scale-95"
-          style={{
-            backgroundColor: withNames ? PLUM : "transparent",
-            color: withNames ? "#fff" : PLUM,
-            border: `1px solid ${PLUM}`,
-            boxShadow: withNames ? "0 2px 10px rgba(58,45,60,0.25)" : "none",
-          }}
+          className="relative z-10 flex-1 px-3 py-1.5 text-xs font-mono uppercase tracking-wide transition-colors active:scale-95"
+          style={{ color: withNames ? "#fff" : PLUM }}
         >
+          {withNames && (
+            <motion.span layoutId="planTogglePill" transition={SPRING} className="absolute inset-0 -z-10 rounded-[2px]" style={{ backgroundColor: PLUM }} />
+          )}
           With names
         </button>
       </div>
@@ -232,9 +231,15 @@ export default function PlanView({ tasks }: { tasks: ScheduleTask[] }) {
       </div>
 
       {/* detail card for the tapped task, styled like the demo's bottom panel */}
+      <AnimatePresence mode="wait">
       {openTask && (
-        <div
-          className="mt-3 animate-[fadeIn_0.15s_ease-out] rounded-sm border bg-white p-3 shadow-sm"
+        <motion.div
+          key={openTask.id}
+          initial={{ opacity: 0, y: -8, height: 0 }}
+          animate={{ opacity: 1, y: 0, height: "auto" }}
+          exit={{ opacity: 0, height: 0 }}
+          transition={{ duration: 0.2, ease: "easeOut" }}
+          className="mt-3 overflow-hidden rounded-sm border bg-white p-3 shadow-sm"
           style={{ borderColor: "#e3dde1", borderLeftColor: PLUM, borderLeftWidth: 3 }}
         >
           <p className="text-base font-semibold">{openTask.name}</p>
@@ -285,8 +290,9 @@ export default function PlanView({ tasks }: { tasks: ScheduleTask[] }) {
               </p>
             )}
           </div>
-        </div>
+        </motion.div>
       )}
+      </AnimatePresence>
 
       <p className="mt-2 text-center text-[11px] text-[#8a7a86]">tap a task to read its dates</p>
     </div>

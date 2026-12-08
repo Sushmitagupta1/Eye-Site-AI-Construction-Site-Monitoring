@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import PlanView, { type ScheduleTask } from "@/components/PlanView";
 
 type Camera = { id: string; name: string; status: string };
@@ -26,6 +27,14 @@ type AiReport = {
 
 type View = "live" | "clips" | "analysis";
 type Section = "cameras" | "plan";
+
+const SPRING = { type: "spring" as const, stiffness: 500, damping: 35 };
+const fadeSlide = {
+  initial: { opacity: 0, y: 10 },
+  animate: { opacity: 1, y: 0 },
+  exit: { opacity: 0, y: -10 },
+  transition: { duration: 0.2, ease: "easeOut" as const },
+};
 
 function todayStr() {
   return new Date().toISOString().slice(0, 10);
@@ -195,7 +204,7 @@ export default function Home() {
 
   return (
     <div
-      className={`flex min-h-screen flex-col font-sans transition-colors ${
+      className={`flex min-h-screen flex-col font-sans transition-colors duration-500 ${
         section === "plan" ? "bg-[#eef2f0] text-[#2b2230]" : "bg-[#241b26] text-zinc-100"
       }`}
     >
@@ -219,287 +228,355 @@ export default function Home() {
         </header>
       )}
 
-      {section === "plan" ? (
-        <main className="flex-1 px-5 py-6">
-          <PlanView tasks={scheduleTasks} />
-        </main>
-      ) : cameras.length === 0 ? (
-        <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center text-sm text-zinc-400">
-          <svg
-            width="40"
-            height="40"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.3"
-            className="text-zinc-600 shimmer rounded-full"
+      <AnimatePresence mode="wait">
+        {section === "plan" ? (
+          <motion.main key="plan" {...fadeSlide} className="flex-1 px-5 py-6">
+            <PlanView tasks={scheduleTasks} />
+          </motion.main>
+        ) : cameras.length === 0 ? (
+          <motion.div
+            key="empty"
+            {...fadeSlide}
+            className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center text-sm text-zinc-400"
           >
-            <circle cx="12" cy="12" r="9" />
-            <path d="M12 7v5l3 2" />
-          </svg>
-          <p>
-            No cameras yet. Start the ingestion worker (see{" "}
-            <code className="rounded bg-white/10 px-1 py-0.5">ingestion/worker.py</code>
-            ) and this page will pick it up within a few seconds.
-          </p>
-        </div>
-      ) : (
-        <>
-          {/* Live / Day Clips / Analysis tabs */}
-          <div className="flex gap-2 px-5 pt-4">
-            {(["live", "clips", "analysis"] as View[]).map((v) => (
-              <button
-                key={v}
-                onClick={() => setView(v)}
-                className={`rounded-sm border px-3 py-1.5 text-xs font-mono uppercase tracking-wide transition-all active:scale-95 ${
-                  view === v
-                    ? "border-white bg-white text-[#241b26] shadow-[0_2px_10px_rgba(0,0,0,0.25)]"
-                    : "border-white/20 text-zinc-300 hover:border-white/40 hover:bg-white/5"
-                }`}
-              >
-                {v === "clips" ? "Day Clips" : v}
-              </button>
-            ))}
-          </div>
-
-          {/* date picker (Day Clips / Analysis only) */}
-          {view !== "live" && today && (
-            <div className="thin-scroll flex gap-2 overflow-x-auto px-5 pt-3 pb-1">
-              {[today, ...dates.filter((d) => d !== today)].map((d) => (
+            <svg
+              width="40"
+              height="40"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.3"
+              className="shimmer rounded-full text-zinc-600"
+            >
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 7v5l3 2" />
+            </svg>
+            <p>
+              No cameras yet. Start the ingestion worker (see{" "}
+              <code className="rounded bg-white/10 px-1 py-0.5">ingestion/worker.py</code>
+              ) and this page will pick it up within a few seconds.
+            </p>
+          </motion.div>
+        ) : (
+          <motion.div key="cameras-section" {...fadeSlide} className="flex flex-1 flex-col">
+            {/* Live / Day Clips / Analysis tabs -- shared sliding highlight */}
+            <div className="flex gap-2 px-5 pt-4">
+              {(["live", "clips", "analysis"] as View[]).map((v) => (
                 <button
-                  key={d}
-                  onClick={() => setDate(d)}
-                  className={`whitespace-nowrap rounded-sm border px-3 py-1 text-xs font-mono transition-all active:scale-95 ${
-                    d === date
-                      ? "border-white bg-white text-[#241b26] shadow-[0_2px_10px_rgba(0,0,0,0.25)]"
-                      : "border-white/20 text-zinc-400 hover:border-white/40"
+                  key={v}
+                  onClick={() => setView(v)}
+                  className={`relative rounded-sm px-3 py-1.5 text-xs font-mono uppercase tracking-wide transition-colors active:scale-95 ${
+                    view === v
+                      ? "text-[#241b26]"
+                      : "border border-white/20 text-zinc-300 hover:border-white/40 hover:bg-white/5"
                   }`}
                 >
-                  {d === today ? "Today" : d}
-                </button>
-              ))}
-            </div>
-          )}
-
-          {/* camera picker (Day Clips only -- Live shows every camera at once) */}
-          {view === "clips" && (
-            <div className="thin-scroll flex gap-2 overflow-x-auto px-5 pt-3 pb-1">
-              {cameras.map((c) => (
-                <button
-                  key={c.id}
-                  onClick={() => setDayCam(c.id)}
-                  className={`whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-medium transition-all active:scale-95 ${
-                    c.id === dayCam
-                      ? "border-white bg-white text-[#241b26] shadow-[0_2px_10px_rgba(0,0,0,0.25)]"
-                      : "border-white/20 text-zinc-300 hover:border-white/40 hover:bg-white/5"
-                  }`}
-                >
-                  {camNumber.get(c.id)} {c.name}
-                </button>
-              ))}
-            </div>
-          )}
-
-          <main className="flex-1 px-5 py-5">
-            {view === "live" && (
-              <div className="mx-auto max-w-md">
-                <div className="grid grid-cols-2 gap-3">
-                  {cameras.map((c) => {
-                    const clip = liveClips.find((cl) => cl.camera_id === c.id);
-                    const isFocus = c.id === focusCameraId;
-                    return (
-                      <button
-                        key={c.id}
-                        onClick={() => setFocusCameraId(c.id)}
-                        className={`group overflow-hidden rounded-sm border text-left transition-all duration-200 ${
-                          isFocus
-                            ? "border-white shadow-[0_0_0_2px_rgba(255,255,255,0.8)]"
-                            : "border-white/10 hover:-translate-y-0.5 hover:border-white/40 hover:shadow-lg"
-                        }`}
-                      >
-                        <div className="relative aspect-video w-full overflow-hidden bg-black">
-                          {clip ? (
-                            <video
-                              src={clip.video_path}
-                              autoPlay
-                              loop
-                              muted
-                              playsInline
-                              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                            />
-                          ) : (
-                            <div className="flex h-full items-center justify-center font-mono text-[10px] text-zinc-600">
-                              no feed yet
-                            </div>
-                          )}
-                          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-black/90 to-transparent" />
-                          <span className="absolute left-1.5 top-1.5 flex items-center gap-1 rounded bg-black/70 px-1.5 py-0.5 font-mono text-[10px] backdrop-blur-sm">
-                            <span
-                              className={`h-1.5 w-1.5 rounded-full ${
-                                c.status === "online" ? "live-dot bg-red-500" : "bg-zinc-600"
-                              }`}
-                            />
-                            {c.status === "online" ? "LIVE" : "OFFLINE"}
-                          </span>
-                          <span className="absolute right-1.5 top-1.5 rounded bg-black/70 px-1.5 py-0.5 font-mono text-[10px] text-zinc-300 backdrop-blur-sm">
-                            {camNumber.get(c.id)}
-                          </span>
-                          {osd && (
-                            <span className="absolute bottom-1.5 left-1.5 font-mono text-[9px] tabular-nums text-zinc-300">
-                              {osd}
-                            </span>
-                          )}
-                        </div>
-                        <div className="border-t border-white/10 bg-black/40 px-2 py-1.5">
-                          <p className="truncate font-mono text-[11px] uppercase tracking-wide text-zinc-300">
-                            {c.name}
-                          </p>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* expanded view of the camera tapped above */}
-                {focusCamera && (
-                  <div className="mt-4 overflow-hidden rounded-sm border border-white/10 bg-black shadow-xl">
-                    <div className="relative aspect-video w-full bg-black">
-                      {focusClip ? (
-                        <video
-                          key={focusClip.id}
-                          src={focusClip.video_path}
-                          autoPlay
-                          loop
-                          muted
-                          playsInline
-                          className="h-full w-full object-cover"
-                        />
-                      ) : (
-                        <div className="flex h-full items-center justify-center font-mono text-xs text-zinc-600">
-                          waiting for first clip...
-                        </div>
-                      )}
-                      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/90 to-transparent" />
-                      <span className="absolute left-2 top-2 flex items-center gap-1.5 rounded bg-black/70 px-2 py-0.5 font-mono text-[11px] backdrop-blur-sm">
-                        <span className="live-dot h-1.5 w-1.5 rounded-full bg-red-500" /> LIVE
-                        &middot; {camNumber.get(focusCamera.id)} {focusCamera.name}
-                      </span>
-                      {osd && (
-                        <span className="absolute bottom-2 left-2 font-mono text-[10px] tabular-nums text-zinc-300">
-                          {osd}
-                        </span>
-                      )}
-                    </div>
-                    {focusReport ? (
-                      <div className="border-t border-white/10 bg-black/40 p-3">
-                        <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-widest text-zinc-500">
-                          <span>the ai wrote &middot; {timeOf(focusReport.timestamp)}</span>
-                          {Boolean(focusReport.is_mock) && (
-                            <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-amber-400">
-                              mock
-                            </span>
-                          )}
-                        </div>
-                        <p className="mt-1 text-sm text-zinc-100">
-                          {focusReport.people_count ?? "?"} people.{" "}
-                          {focusReport.activity_text}
-                        </p>
-                        {isRealHazard(focusReport.hazard_text) && (
-                          <p className="mt-2 border-l-2 border-[#c9a586] pl-2 text-sm text-[#d9bfa8]">
-                            {focusReport.hazard_text}
-                          </p>
-                        )}
-                      </div>
-                    ) : (
-                      <p className="border-t border-white/10 bg-black/40 p-3 text-xs text-zinc-500">
-                        no AI report yet for this camera today.
-                      </p>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
-
-            {view === "clips" && (
-              <div className="mx-auto max-w-md space-y-3">
-                {dayClips.length === 0 && (
-                  <p className="text-sm text-zinc-500">No clips for this date yet.</p>
-                )}
-                {dayClips.map((c) => (
-                  <div
-                    key={c.id}
-                    className="overflow-hidden rounded-sm border border-white/10 bg-black/40 transition-colors hover:border-white/25"
-                  >
-                    <video
-                      src={c.video_path}
-                      controls
-                      className="aspect-video w-full bg-black"
+                  {view === v && (
+                    <motion.span
+                      layoutId="viewPill"
+                      transition={SPRING}
+                      className="absolute inset-0 rounded-sm bg-white shadow-[0_2px_10px_rgba(0,0,0,0.3)]"
                     />
-                    <div className="flex justify-between px-3 py-2 font-mono text-[11px] text-zinc-400">
-                      <span>{timeOf(c.start_time)}</span>
-                      <span>{c.duration}s</span>
-                    </div>
-                  </div>
+                  )}
+                  <span className="relative z-10">{v === "clips" ? "Day Clips" : v}</span>
+                </button>
+              ))}
+            </div>
+
+            {/* date picker (Day Clips / Analysis only) */}
+            {view !== "live" && today && (
+              <div className="thin-scroll flex gap-2 overflow-x-auto px-5 pt-3 pb-1">
+                {[today, ...dates.filter((d) => d !== today)].map((d) => (
+                  <button
+                    key={d}
+                    onClick={() => setDate(d)}
+                    className={`relative whitespace-nowrap rounded-sm px-3 py-1 text-xs font-mono transition-colors active:scale-95 ${
+                      d === date
+                        ? "text-[#241b26]"
+                        : "border border-white/20 text-zinc-400 hover:border-white/40"
+                    }`}
+                  >
+                    {d === date && (
+                      <motion.span
+                        layoutId="datePill"
+                        transition={SPRING}
+                        className="absolute inset-0 rounded-sm bg-white shadow-[0_2px_10px_rgba(0,0,0,0.3)]"
+                      />
+                    )}
+                    <span className="relative z-10">{d === today ? "Today" : d}</span>
+                  </button>
                 ))}
               </div>
             )}
 
-            {view === "analysis" && (
-              <div className="mx-auto max-w-md space-y-3">
-                {analysisReports.length === 0 && (
-                  <p className="text-sm text-zinc-500">
-                    No AI reports for this date yet.
-                  </p>
-                )}
-                {analysisReports.map((r) => {
-                  const cam = camById.get(r.camera_id);
-                  const hazardous = isRealHazard(r.hazard_text);
-                  return (
-                    <div
-                      key={r.id}
-                      className={`rounded-sm border bg-black/30 p-3 transition-colors hover:bg-black/45 ${
-                        hazardous ? "border-[#c9a586]/30" : "border-white/10"
-                      }`}
-                    >
-                      <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-widest text-zinc-500">
-                        <span>
-                          {camNumber.get(r.camera_id) ?? "--"} {cam?.name ?? r.camera_id}{" "}
-                          &middot; {timeOf(r.timestamp)}
-                        </span>
-                        {Boolean(r.is_mock) && (
-                          <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-amber-400">
-                            mock
-                          </span>
-                        )}
-                      </div>
-                      <p className="mt-1 text-sm text-zinc-100">
-                        {r.people_count ?? "?"} people. {r.activity_text}
-                      </p>
-                      {isRealHazard(r.hazard_text) && (
-                        <p className="mt-2 border-l-2 border-[#c9a586] pl-2 text-sm text-[#d9bfa8]">
-                          {r.hazard_text}
-                        </p>
-                      )}
-                    </div>
-                  );
-                })}
+            {/* camera picker (Day Clips only -- Live shows every camera at once) */}
+            {view === "clips" && (
+              <div className="thin-scroll flex gap-2 overflow-x-auto px-5 pt-3 pb-1">
+                {cameras.map((c) => (
+                  <button
+                    key={c.id}
+                    onClick={() => setDayCam(c.id)}
+                    className={`relative whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-colors active:scale-95 ${
+                      c.id === dayCam
+                        ? "text-[#241b26]"
+                        : "border border-white/20 text-zinc-300 hover:border-white/40 hover:bg-white/5"
+                    }`}
+                  >
+                    {c.id === dayCam && (
+                      <motion.span
+                        layoutId="camPill"
+                        transition={SPRING}
+                        className="absolute inset-0 rounded-full bg-white shadow-[0_2px_10px_rgba(0,0,0,0.3)]"
+                      />
+                    )}
+                    <span className="relative z-10">
+                      {camNumber.get(c.id)} {c.name}
+                    </span>
+                  </button>
+                ))}
               </div>
             )}
-          </main>
-        </>
-      )}
+
+            <main className="relative flex-1 overflow-hidden px-5 py-5">
+              <AnimatePresence mode="wait">
+                {view === "live" && (
+                  <motion.div key="live" {...fadeSlide} className="mx-auto max-w-md">
+                    <motion.div
+                      className="grid grid-cols-2 gap-3"
+                      initial="hidden"
+                      animate="show"
+                      variants={{ show: { transition: { staggerChildren: 0.06 } } }}
+                    >
+                      {cameras.map((c) => {
+                        const clip = liveClips.find((cl) => cl.camera_id === c.id);
+                        const isFocus = c.id === focusCameraId;
+                        return (
+                          <motion.button
+                            key={c.id}
+                            variants={{
+                              hidden: { opacity: 0, y: 14, scale: 0.95 },
+                              show: { opacity: 1, y: 0, scale: 1 },
+                            }}
+                            whileHover={{ y: -4, scale: 1.02 }}
+                            whileTap={{ scale: 0.97 }}
+                            transition={{ type: "spring", stiffness: 300, damping: 22 }}
+                            onClick={() => setFocusCameraId(c.id)}
+                            className={`group overflow-hidden rounded-sm border text-left ${
+                              isFocus
+                                ? "border-white shadow-[0_0_0_2px_rgba(255,255,255,0.8)]"
+                                : "border-white/10 hover:border-white/40 hover:shadow-lg"
+                            }`}
+                          >
+                            <div className="relative aspect-video w-full overflow-hidden bg-black">
+                              {clip ? (
+                                <video
+                                  src={clip.video_path}
+                                  autoPlay
+                                  loop
+                                  muted
+                                  playsInline
+                                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                                />
+                              ) : (
+                                <div className="flex h-full items-center justify-center font-mono text-[10px] text-zinc-600">
+                                  no feed yet
+                                </div>
+                              )}
+                              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-black/90 to-transparent" />
+                              <span className="absolute left-1.5 top-1.5 flex items-center gap-1 rounded bg-black/70 px-1.5 py-0.5 font-mono text-[10px] backdrop-blur-sm">
+                                <span
+                                  className={`h-1.5 w-1.5 rounded-full ${
+                                    c.status === "online" ? "live-dot bg-red-500" : "bg-zinc-600"
+                                  }`}
+                                />
+                                {c.status === "online" ? "LIVE" : "OFFLINE"}
+                              </span>
+                              <span className="absolute right-1.5 top-1.5 rounded bg-black/70 px-1.5 py-0.5 font-mono text-[10px] text-zinc-300 backdrop-blur-sm">
+                                {camNumber.get(c.id)}
+                              </span>
+                              {osd && (
+                                <span className="absolute bottom-1.5 left-1.5 font-mono text-[9px] tabular-nums text-zinc-300">
+                                  {osd}
+                                </span>
+                              )}
+                            </div>
+                            <div className="border-t border-white/10 bg-black/40 px-2 py-1.5">
+                              <p className="truncate font-mono text-[11px] uppercase tracking-wide text-zinc-300">
+                                {c.name}
+                              </p>
+                            </div>
+                          </motion.button>
+                        );
+                      })}
+                    </motion.div>
+
+                    {/* expanded view of the camera tapped above */}
+                    <AnimatePresence mode="wait">
+                      {focusCamera && (
+                        <motion.div
+                          key={focusCamera.id}
+                          initial={{ opacity: 0, y: 12, scale: 0.98 }}
+                          animate={{ opacity: 1, y: 0, scale: 1 }}
+                          exit={{ opacity: 0, y: -8, scale: 0.98 }}
+                          transition={{ duration: 0.22, ease: "easeOut" }}
+                          className="mt-4 overflow-hidden rounded-sm border border-white/10 bg-black shadow-xl"
+                        >
+                          <div className="relative aspect-video w-full bg-black">
+                            {focusClip ? (
+                              <video
+                                key={focusClip.id}
+                                src={focusClip.video_path}
+                                autoPlay
+                                loop
+                                muted
+                                playsInline
+                                className="h-full w-full object-cover"
+                              />
+                            ) : (
+                              <div className="flex h-full items-center justify-center font-mono text-xs text-zinc-600">
+                                waiting for first clip...
+                              </div>
+                            )}
+                            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/90 to-transparent" />
+                            <span className="absolute left-2 top-2 flex items-center gap-1.5 rounded bg-black/70 px-2 py-0.5 font-mono text-[11px] backdrop-blur-sm">
+                              <span className="live-dot h-1.5 w-1.5 rounded-full bg-red-500" /> LIVE
+                              &middot; {camNumber.get(focusCamera.id)} {focusCamera.name}
+                            </span>
+                            {osd && (
+                              <span className="absolute bottom-2 left-2 font-mono text-[10px] tabular-nums text-zinc-300">
+                                {osd}
+                              </span>
+                            )}
+                          </div>
+                          <AnimatePresence mode="wait">
+                            {focusReport ? (
+                              <motion.div
+                                key={focusReport.id}
+                                initial={{ opacity: 0 }}
+                                animate={{ opacity: 1 }}
+                                transition={{ duration: 0.25 }}
+                                className="border-t border-white/10 bg-black/40 p-3"
+                              >
+                                <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-widest text-zinc-500">
+                                  <span>the ai wrote &middot; {timeOf(focusReport.timestamp)}</span>
+                                  {Boolean(focusReport.is_mock) && (
+                                    <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-amber-400">
+                                      mock
+                                    </span>
+                                  )}
+                                </div>
+                                <p className="mt-1 text-sm text-zinc-100">
+                                  {focusReport.people_count ?? "?"} people.{" "}
+                                  {focusReport.activity_text}
+                                </p>
+                                {isRealHazard(focusReport.hazard_text) && (
+                                  <p className="mt-2 border-l-2 border-[#c9a586] pl-2 text-sm text-[#d9bfa8]">
+                                    {focusReport.hazard_text}
+                                  </p>
+                                )}
+                              </motion.div>
+                            ) : (
+                              <motion.p
+                                key="no-report"
+                                initial={{ opacity: 0 }}
+                                animate={{ opacity: 1 }}
+                                className="border-t border-white/10 bg-black/40 p-3 text-xs text-zinc-500"
+                              >
+                                no AI report yet for this camera today.
+                              </motion.p>
+                            )}
+                          </AnimatePresence>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </motion.div>
+                )}
+
+                {view === "clips" && (
+                  <motion.div key="clips" {...fadeSlide} className="mx-auto max-w-md space-y-3">
+                    {dayClips.length === 0 && (
+                      <p className="text-sm text-zinc-500">No clips for this date yet.</p>
+                    )}
+                    {dayClips.map((c, i) => (
+                      <motion.div
+                        key={c.id}
+                        initial={{ opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: i * 0.04, duration: 0.2 }}
+                        className="overflow-hidden rounded-sm border border-white/10 bg-black/40 transition-colors hover:border-white/25"
+                      >
+                        <video
+                          src={c.video_path}
+                          controls
+                          className="aspect-video w-full bg-black"
+                        />
+                        <div className="flex justify-between px-3 py-2 font-mono text-[11px] text-zinc-400">
+                          <span>{timeOf(c.start_time)}</span>
+                          <span>{c.duration}s</span>
+                        </div>
+                      </motion.div>
+                    ))}
+                  </motion.div>
+                )}
+
+                {view === "analysis" && (
+                  <motion.div key="analysis" {...fadeSlide} className="mx-auto max-w-md space-y-3">
+                    {analysisReports.length === 0 && (
+                      <p className="text-sm text-zinc-500">No AI reports for this date yet.</p>
+                    )}
+                    {analysisReports.map((r, i) => {
+                      const cam = camById.get(r.camera_id);
+                      const hazardous = isRealHazard(r.hazard_text);
+                      return (
+                        <motion.div
+                          key={r.id}
+                          initial={{ opacity: 0, y: 8 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ delay: Math.min(i, 8) * 0.03, duration: 0.2 }}
+                          className={`rounded-sm border bg-black/30 p-3 transition-colors hover:bg-black/45 ${
+                            hazardous ? "border-[#c9a586]/30" : "border-white/10"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-widest text-zinc-500">
+                            <span>
+                              {camNumber.get(r.camera_id) ?? "--"} {cam?.name ?? r.camera_id}{" "}
+                              &middot; {timeOf(r.timestamp)}
+                            </span>
+                            {Boolean(r.is_mock) && (
+                              <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-amber-400">
+                                mock
+                              </span>
+                            )}
+                          </div>
+                          <p className="mt-1 text-sm text-zinc-100">
+                            {r.people_count ?? "?"} people. {r.activity_text}
+                          </p>
+                          {isRealHazard(r.hazard_text) && (
+                            <p className="mt-2 border-l-2 border-[#c9a586] pl-2 text-sm text-[#d9bfa8]">
+                              {r.hazard_text}
+                            </p>
+                          )}
+                        </motion.div>
+                      );
+                    })}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </main>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <nav className="relative flex border-t border-white/10 bg-[#241b26] text-xs">
-        <div
-          className="absolute top-0 h-px w-1/2 bg-white transition-transform duration-300 ease-out"
-          style={{ transform: section === "plan" ? "translateX(100%)" : "translateX(0%)" }}
-        />
         <button
           onClick={() => setSection("cameras")}
-          className={`flex flex-1 flex-col items-center gap-1 py-3 font-mono uppercase tracking-wide transition-colors ${
+          className={`relative flex flex-1 flex-col items-center gap-1 py-3 font-mono uppercase tracking-wide transition-colors ${
             section === "cameras" ? "text-white" : "text-zinc-600 hover:text-zinc-400"
           }`}
         >
+          {section === "cameras" && (
+            <motion.span layoutId="navPill" transition={SPRING} className="absolute inset-x-3 top-0 h-px bg-white" />
+          )}
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
             <rect x="2" y="6" width="14" height="12" rx="1.5" />
             <path d="M16 10l5-3v10l-5-3" />
@@ -508,10 +585,13 @@ export default function Home() {
         </button>
         <button
           onClick={() => setSection("plan")}
-          className={`flex flex-1 flex-col items-center gap-1 py-3 font-mono uppercase tracking-wide transition-colors ${
+          className={`relative flex flex-1 flex-col items-center gap-1 py-3 font-mono uppercase tracking-wide transition-colors ${
             section === "plan" ? "text-white" : "text-zinc-600 hover:text-zinc-400"
           }`}
         >
+          {section === "plan" && (
+            <motion.span layoutId="navPill" transition={SPRING} className="absolute inset-x-3 top-0 h-px bg-white" />
+          )}
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
             <rect x="3" y="4" width="18" height="17" rx="1.5" />
             <path d="M3 9h18M8 2v4M16 2v4" />
