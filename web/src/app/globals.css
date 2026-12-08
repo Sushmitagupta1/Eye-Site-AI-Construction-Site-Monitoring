@@ -86,3 +86,35 @@ body {
   background-size: 400px 100%;
   animation: shimmer 1.4s ease-in-out infinite;
 }
+
+/* modern dark shell: near-black with soft violet/indigo glow blobs, like a
+   typical SaaS dashboard background rather than a flat color */
+.app-bg-dark {
+  background-color: #0b0b0f;
+  background-image:
+    radial-gradient(900px 500px at 15% -10%, rgba(139, 92, 246, 0.16), transparent 60%),
+    radial-gradient(700px 500px at 110% 10%, rgba(99, 102, 241, 0.12), transparent 60%);
+  background-attachment: fixed;
+}
+
+.app-bg-light {
+  background-color: #f6f5f8;
+  background-image:
+    radial-gradient(900px 500px at 10% -10%, rgba(139, 92, 246, 0.08), transparent 60%),
+    radial-gradient(700px 500px at 110% 0%, rgba(99, 102, 241, 0.06), transparent 60%);
+  background-attachment: fixed;
+}
+
+.glass {
+  background-color: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.glass-light {
+  background-color: rgba(255, 255, 255, 0.7);
+  border: 1px solid rgba(33, 26, 46, 0.08);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
