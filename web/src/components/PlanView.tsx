@@ -94,7 +94,13 @@ export default function PlanView({ tasks }: { tasks: ScheduleTask[] }) {
   }, [tasks]);
 
   if (!chart) {
-    return <p className="text-sm text-zinc-500">Loading schedule...</p>;
+    return (
+      <div className="mx-auto max-w-2xl space-y-2">
+        <div className="shimmer-light h-4 w-40 rounded-sm" />
+        <div className="shimmer-light h-7 w-56 rounded-sm" />
+        <div className="shimmer-light mt-4 h-48 w-full rounded-sm" />
+      </div>
+    );
   }
 
   const { pct, todayPct, months, phases, dayOfProject, totalProjectDays } = chart;
@@ -130,29 +136,31 @@ export default function PlanView({ tasks }: { tasks: ScheduleTask[] }) {
       <div className="mt-3 flex gap-2">
         <button
           onClick={() => setWithNames(false)}
-          className="px-3 py-2 text-xs font-mono uppercase tracking-wide text-white"
+          className="px-3 py-2 text-xs font-mono uppercase tracking-wide transition-all duration-150 active:scale-95"
           style={{
             backgroundColor: !withNames ? PLUM : "transparent",
             color: !withNames ? "#fff" : PLUM,
             border: `1px solid ${PLUM}`,
+            boxShadow: !withNames ? "0 2px 10px rgba(58,45,60,0.25)" : "none",
           }}
         >
           Whole picture
         </button>
         <button
           onClick={() => setWithNames(true)}
-          className="px-3 py-2 text-xs font-mono uppercase tracking-wide"
+          className="px-3 py-2 text-xs font-mono uppercase tracking-wide transition-all duration-150 active:scale-95"
           style={{
             backgroundColor: withNames ? PLUM : "transparent",
             color: withNames ? "#fff" : PLUM,
             border: `1px solid ${PLUM}`,
+            boxShadow: withNames ? "0 2px 10px rgba(58,45,60,0.25)" : "none",
           }}
         >
           With names
         </button>
       </div>
 
-      <div className="mt-3 overflow-x-auto bg-white">
+      <div className="thin-scroll thin-scroll-dark mt-3 overflow-x-auto rounded-sm border border-[#e3dde1] bg-white shadow-sm">
         <div className="relative min-w-[560px]">
           <div className="relative h-6 border-b border-[#d8d2d6] font-mono text-[10px] text-[#8a7a86]">
             {months.map((m, i) => (
@@ -161,7 +169,7 @@ export default function PlanView({ tasks }: { tasks: ScheduleTask[] }) {
               </span>
             ))}
             <span
-              className="absolute -translate-x-1/2 px-1 py-px text-[9px] font-semibold text-white"
+              className="absolute -translate-x-1/2 rounded-sm px-1 py-px text-[9px] font-semibold text-white shadow-sm"
               style={{ left: `${todayPct}%`, backgroundColor: "#1f7a3f" }}
             >
               today
@@ -195,7 +203,7 @@ export default function PlanView({ tasks }: { tasks: ScheduleTask[] }) {
                     <button
                       key={t.id}
                       onClick={() => setOpenId(open ? null : t.id)}
-                      className={`block w-full border-b border-[#ece7ea] py-1.5 text-left transition ${ROW_TINT[t.status]} ${
+                      className={`block w-full border-b border-[#ece7ea] py-1.5 text-left transition-colors hover:bg-black/[0.03] ${ROW_TINT[t.status]} ${
                         open ? "ring-1 ring-inset ring-[#3a2d3c]/30" : ""
                       }`}
                     >
@@ -204,12 +212,12 @@ export default function PlanView({ tasks }: { tasks: ScheduleTask[] }) {
                       )}
                       <div className="relative mt-1 h-4 px-2">
                         <div
-                          className="absolute top-0 h-1.5"
+                          className="absolute top-0 h-1.5 rounded-[1px] transition-all duration-300"
                           style={{ left: `${planLeft}%`, width: `${planWidth}%`, backgroundColor: PLUM }}
                         />
                         {actualLeft !== null && (
                           <div
-                            className={`absolute top-2 h-1.5 ${ACTUAL_BAR[t.status]}`}
+                            className={`absolute top-2 h-1.5 rounded-[1px] transition-all duration-300 ${ACTUAL_BAR[t.status]}`}
                             style={{ left: `${actualLeft}%`, width: `${actualWidth}%` }}
                           />
                         )}
@@ -225,7 +233,10 @@ export default function PlanView({ tasks }: { tasks: ScheduleTask[] }) {
 
       {/* detail card for the tapped task, styled like the demo's bottom panel */}
       {openTask && (
-        <div className="mt-3 bg-white p-3">
+        <div
+          className="mt-3 animate-[fadeIn_0.15s_ease-out] rounded-sm border bg-white p-3 shadow-sm"
+          style={{ borderColor: "#e3dde1", borderLeftColor: PLUM, borderLeftWidth: 3 }}
+        >
           <p className="text-base font-semibold">{openTask.name}</p>
           <div className="mt-2 space-y-1.5 font-mono text-xs text-[#584a54]">
             <p className="flex items-center gap-2">

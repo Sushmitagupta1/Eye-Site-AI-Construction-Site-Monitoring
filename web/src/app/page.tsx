@@ -200,12 +200,15 @@ export default function Home() {
       }`}
     >
       {section === "cameras" && (
-        <header className="flex items-center justify-between border-b border-white/10 px-5 py-4">
-          <div>
-            <p className="font-mono text-[11px] uppercase tracking-widest text-zinc-400">
-              Eye Site &middot; demo
-            </p>
-            <h1 className="text-lg font-semibold">Your Site</h1>
+        <header className="sticky top-0 z-20 flex items-center justify-between border-b border-white/10 bg-[#241b26]/90 px-5 py-4 backdrop-blur">
+          <div className="flex items-center gap-2.5">
+            <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_2px_rgba(52,211,153,0.5)]" />
+            <div>
+              <p className="font-mono text-[11px] uppercase tracking-widest text-zinc-400">
+                Eye Site &middot; demo
+              </p>
+              <h1 className="text-lg font-semibold tracking-tight">Your Site</h1>
+            </div>
           </div>
           <div className="text-right">
             <p className="font-mono text-sm tabular-nums text-zinc-200">{clock ?? "--:--:--"}</p>
@@ -221,10 +224,24 @@ export default function Home() {
           <PlanView tasks={scheduleTasks} />
         </main>
       ) : cameras.length === 0 ? (
-        <div className="flex flex-1 items-center justify-center p-8 text-center text-sm text-zinc-400">
-          No cameras yet. Start the ingestion worker (see{" "}
-          <code className="rounded bg-white/10 px-1 py-0.5">ingestion/worker.py</code>
-          ) and this page will pick it up within a few seconds.
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center text-sm text-zinc-400">
+          <svg
+            width="40"
+            height="40"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.3"
+            className="text-zinc-600 shimmer rounded-full"
+          >
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 7v5l3 2" />
+          </svg>
+          <p>
+            No cameras yet. Start the ingestion worker (see{" "}
+            <code className="rounded bg-white/10 px-1 py-0.5">ingestion/worker.py</code>
+            ) and this page will pick it up within a few seconds.
+          </p>
         </div>
       ) : (
         <>
@@ -234,10 +251,10 @@ export default function Home() {
               <button
                 key={v}
                 onClick={() => setView(v)}
-                className={`rounded-sm border px-3 py-1.5 text-xs font-mono uppercase tracking-wide transition ${
+                className={`rounded-sm border px-3 py-1.5 text-xs font-mono uppercase tracking-wide transition-all active:scale-95 ${
                   view === v
-                    ? "border-white bg-white text-[#241b26]"
-                    : "border-white/20 text-zinc-300"
+                    ? "border-white bg-white text-[#241b26] shadow-[0_2px_10px_rgba(0,0,0,0.25)]"
+                    : "border-white/20 text-zinc-300 hover:border-white/40 hover:bg-white/5"
                 }`}
               >
                 {v === "clips" ? "Day Clips" : v}
@@ -247,15 +264,15 @@ export default function Home() {
 
           {/* date picker (Day Clips / Analysis only) */}
           {view !== "live" && today && (
-            <div className="flex gap-2 overflow-x-auto px-5 pt-3">
+            <div className="thin-scroll flex gap-2 overflow-x-auto px-5 pt-3 pb-1">
               {[today, ...dates.filter((d) => d !== today)].map((d) => (
                 <button
                   key={d}
                   onClick={() => setDate(d)}
-                  className={`whitespace-nowrap rounded-sm border px-3 py-1 text-xs font-mono transition ${
+                  className={`whitespace-nowrap rounded-sm border px-3 py-1 text-xs font-mono transition-all active:scale-95 ${
                     d === date
-                      ? "border-white bg-white text-[#241b26]"
-                      : "border-white/20 text-zinc-400"
+                      ? "border-white bg-white text-[#241b26] shadow-[0_2px_10px_rgba(0,0,0,0.25)]"
+                      : "border-white/20 text-zinc-400 hover:border-white/40"
                   }`}
                 >
                   {d === today ? "Today" : d}
@@ -266,15 +283,15 @@ export default function Home() {
 
           {/* camera picker (Day Clips only -- Live shows every camera at once) */}
           {view === "clips" && (
-            <div className="flex gap-2 overflow-x-auto px-5 pt-3">
+            <div className="thin-scroll flex gap-2 overflow-x-auto px-5 pt-3 pb-1">
               {cameras.map((c) => (
                 <button
                   key={c.id}
                   onClick={() => setDayCam(c.id)}
-                  className={`whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-medium transition ${
+                  className={`whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-medium transition-all active:scale-95 ${
                     c.id === dayCam
-                      ? "border-white bg-white text-[#241b26]"
-                      : "border-white/20 text-zinc-300 hover:border-white/40"
+                      ? "border-white bg-white text-[#241b26] shadow-[0_2px_10px_rgba(0,0,0,0.25)]"
+                      : "border-white/20 text-zinc-300 hover:border-white/40 hover:bg-white/5"
                   }`}
                 >
                   {camNumber.get(c.id)} {c.name}
@@ -294,13 +311,13 @@ export default function Home() {
                       <button
                         key={c.id}
                         onClick={() => setFocusCameraId(c.id)}
-                        className={`overflow-hidden rounded-sm border text-left transition ${
+                        className={`group overflow-hidden rounded-sm border text-left transition-all duration-200 ${
                           isFocus
-                            ? "border-white"
-                            : "border-white/10 hover:border-white/30"
+                            ? "border-white shadow-[0_0_0_2px_rgba(255,255,255,0.8)]"
+                            : "border-white/10 hover:-translate-y-0.5 hover:border-white/40 hover:shadow-lg"
                         }`}
                       >
-                        <div className="relative aspect-video w-full bg-black">
+                        <div className="relative aspect-video w-full overflow-hidden bg-black">
                           {clip ? (
                             <video
                               src={clip.video_path}
@@ -308,26 +325,27 @@ export default function Home() {
                               loop
                               muted
                               playsInline
-                              className="h-full w-full object-cover"
+                              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                             />
                           ) : (
                             <div className="flex h-full items-center justify-center font-mono text-[10px] text-zinc-600">
                               no feed yet
                             </div>
                           )}
-                          <span className="absolute left-1.5 top-1.5 flex items-center gap-1 rounded bg-black/70 px-1.5 py-0.5 font-mono text-[10px]">
+                          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-black/90 to-transparent" />
+                          <span className="absolute left-1.5 top-1.5 flex items-center gap-1 rounded bg-black/70 px-1.5 py-0.5 font-mono text-[10px] backdrop-blur-sm">
                             <span
                               className={`h-1.5 w-1.5 rounded-full ${
-                                c.status === "online" ? "bg-red-500" : "bg-zinc-600"
+                                c.status === "online" ? "live-dot bg-red-500" : "bg-zinc-600"
                               }`}
                             />
                             {c.status === "online" ? "LIVE" : "OFFLINE"}
                           </span>
-                          <span className="absolute right-1.5 top-1.5 rounded bg-black/70 px-1.5 py-0.5 font-mono text-[10px] text-zinc-300">
+                          <span className="absolute right-1.5 top-1.5 rounded bg-black/70 px-1.5 py-0.5 font-mono text-[10px] text-zinc-300 backdrop-blur-sm">
                             {camNumber.get(c.id)}
                           </span>
                           {osd && (
-                            <span className="absolute bottom-1.5 left-1.5 rounded bg-black/70 px-1.5 py-0.5 font-mono text-[9px] tabular-nums text-zinc-400">
+                            <span className="absolute bottom-1.5 left-1.5 font-mono text-[9px] tabular-nums text-zinc-300">
                               {osd}
                             </span>
                           )}
@@ -344,7 +362,7 @@ export default function Home() {
 
                 {/* expanded view of the camera tapped above */}
                 {focusCamera && (
-                  <div className="mt-4 overflow-hidden rounded-sm border border-white/10 bg-black">
+                  <div className="mt-4 overflow-hidden rounded-sm border border-white/10 bg-black shadow-xl">
                     <div className="relative aspect-video w-full bg-black">
                       {focusClip ? (
                         <video
@@ -361,12 +379,13 @@ export default function Home() {
                           waiting for first clip...
                         </div>
                       )}
-                      <span className="absolute left-2 top-2 flex items-center gap-1 rounded bg-black/70 px-2 py-0.5 font-mono text-[11px]">
-                        <span className="h-1.5 w-1.5 rounded-full bg-red-500" /> LIVE
+                      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/90 to-transparent" />
+                      <span className="absolute left-2 top-2 flex items-center gap-1.5 rounded bg-black/70 px-2 py-0.5 font-mono text-[11px] backdrop-blur-sm">
+                        <span className="live-dot h-1.5 w-1.5 rounded-full bg-red-500" /> LIVE
                         &middot; {camNumber.get(focusCamera.id)} {focusCamera.name}
                       </span>
                       {osd && (
-                        <span className="absolute bottom-2 left-2 rounded bg-black/70 px-2 py-0.5 font-mono text-[10px] tabular-nums text-zinc-400">
+                        <span className="absolute bottom-2 left-2 font-mono text-[10px] tabular-nums text-zinc-300">
                           {osd}
                         </span>
                       )}
@@ -409,7 +428,7 @@ export default function Home() {
                 {dayClips.map((c) => (
                   <div
                     key={c.id}
-                    className="overflow-hidden rounded-sm border border-white/10 bg-black/40"
+                    className="overflow-hidden rounded-sm border border-white/10 bg-black/40 transition-colors hover:border-white/25"
                   >
                     <video
                       src={c.video_path}
@@ -434,10 +453,13 @@ export default function Home() {
                 )}
                 {analysisReports.map((r) => {
                   const cam = camById.get(r.camera_id);
+                  const hazardous = isRealHazard(r.hazard_text);
                   return (
                     <div
                       key={r.id}
-                      className="rounded-sm border border-white/10 bg-black/30 p-3"
+                      className={`rounded-sm border bg-black/30 p-3 transition-colors hover:bg-black/45 ${
+                        hazardous ? "border-[#c9a586]/30" : "border-white/10"
+                      }`}
                     >
                       <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-widest text-zinc-500">
                         <span>
@@ -467,21 +489,34 @@ export default function Home() {
         </>
       )}
 
-      <nav className="flex border-t border-white/10 bg-[#241b26] text-xs">
+      <nav className="relative flex border-t border-white/10 bg-[#241b26] text-xs">
+        <div
+          className="absolute top-0 h-px w-1/2 bg-white transition-transform duration-300 ease-out"
+          style={{ transform: section === "plan" ? "translateX(100%)" : "translateX(0%)" }}
+        />
         <button
           onClick={() => setSection("cameras")}
-          className={`flex-1 py-3 text-center font-mono uppercase tracking-wide transition ${
+          className={`flex flex-1 flex-col items-center gap-1 py-3 font-mono uppercase tracking-wide transition-colors ${
             section === "cameras" ? "text-white" : "text-zinc-600 hover:text-zinc-400"
           }`}
         >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+            <rect x="2" y="6" width="14" height="12" rx="1.5" />
+            <path d="M16 10l5-3v10l-5-3" />
+          </svg>
           Cameras
         </button>
         <button
           onClick={() => setSection("plan")}
-          className={`flex-1 py-3 text-center font-mono uppercase tracking-wide transition ${
+          className={`flex flex-1 flex-col items-center gap-1 py-3 font-mono uppercase tracking-wide transition-colors ${
             section === "plan" ? "text-white" : "text-zinc-600 hover:text-zinc-400"
           }`}
         >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+            <rect x="3" y="4" width="18" height="17" rx="1.5" />
+            <path d="M3 9h18M8 2v4M16 2v4" />
+            <path d="M6.5 13h5M6.5 16.5h3" />
+          </svg>
           Plan
         </button>
       </nav>
