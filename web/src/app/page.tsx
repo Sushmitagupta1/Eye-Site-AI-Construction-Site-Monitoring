@@ -29,6 +29,15 @@ function todayStr() {
   return new Date().toISOString().slice(0, 10);
 }
 
+function clockStr() {
+  return new Date().toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+  });
+}
+
 function timeOf(iso: string) {
   const d = new Date(iso);
   return Number.isNaN(d.getTime())
@@ -36,31 +45,50 @@ function timeOf(iso: string) {
     : d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }
 
+function isRealHazard(text: string | null) {
+  return Boolean(text) && text!.trim().toLowerCase() !== "none visible";
+}
+
+function pad(n: number) {
+  return String(n).padStart(2, "0");
+}
+
 export default function Home() {
   const [cameras, setCameras] = useState<Camera[]>([]);
-  const [cameraId, setCameraId] = useState<string | null>(null);
+  const [liveClips, setLiveClips] = useState<Clip[]>([]);
+  const [focusCameraId, setFocusCameraId] = useState<string | null>(null);
+  const [focusReports, setFocusReports] = useState<AiReport[]>([]);
+
+  const [dayCam, setDayCam] = useState<string | null>(null);
+  const [dayClips, setDayClips] = useState<Clip[]>([]);
+
+  const [analysisReports, setAnalysisReports] = useState<AiReport[]>([]);
+
   const [dates, setDates] = useState<string[]>([]);
   const [today, setToday] = useState<string | null>(null);
   const [date, setDate] = useState<string | null>(null);
-  const [clips, setClips] = useState<Clip[]>([]);
-  const [reports, setReports] = useState<AiReport[]>([]);
+  const [clock, setClock] = useState<string | null>(null);
   const [view, setView] = useState<View>("live");
 
-  // Reading the clock only happens after mount, never during render/prerender.
+  // Clock + "today" only ever get read after mount, never during render.
   useEffect(() => {
+    setClock(clockStr());
     const t = todayStr();
     setToday(t);
     setDate((cur) => cur ?? t);
+    const timer = setInterval(() => setClock(clockStr()), 1000);
+    return () => clearInterval(timer);
   }, []);
 
-  // Poll the camera list so a worker started after the page loads still shows up.
+  // Camera roster, so a worker started after the page loads still shows up.
   useEffect(() => {
     const load = () =>
       fetch("/api/cameras")
         .then((r) => r.json())
         .then((d: { cameras: Camera[] }) => {
           setCameras(d.cameras);
-          setCameraId((cur) => cur ?? d.cameras[0]?.id ?? null);
+          setFocusCameraId((cur) => cur ?? d.cameras[0]?.id ?? null);
+          setDayCam((cur) => cur ?? d.cameras[0]?.id ?? null);
         })
         .catch(() => {});
     load();
@@ -68,52 +96,100 @@ export default function Home() {
     return () => clearInterval(t);
   }, []);
 
-  // Dates this camera has clips for (so the date picker isn't empty on day 1).
+  // Dates any camera has clips for, across the whole site.
   useEffect(() => {
-    if (!cameraId) return;
-    fetch(`/api/clips?camera=${cameraId}`)
-      .then((r) => r.json())
-      .then((d: { dates: string[] }) => setDates(d.dates))
-      .catch(() => {});
-  }, [cameraId]);
+    const load = () =>
+      fetch("/api/clips?dates=1")
+        .then((r) => r.json())
+        .then((d: { dates: string[] }) => setDates(d.dates ?? []))
+        .catch(() => {});
+    load();
+    const t = setInterval(load, 8000);
+    return () => clearInterval(t);
+  }, []);
 
-  // Clips + AI reports for the selected camera/date, refreshed every few seconds
-  // so new clips from the worker appear without a manual reload.
+  // Live tab: latest clip per camera, for the grid thumbnails.
   useEffect(() => {
-    if (!cameraId || !date) return;
-    const load = () => {
-      fetch(`/api/clips?camera=${cameraId}&date=${date}`)
+    const load = () =>
+      fetch("/api/clips?latest=1")
         .then((r) => r.json())
-        .then((d: { clips: Clip[] }) => setClips(d.clips ?? []))
+        .then((d: { clips: Clip[] }) => setLiveClips(d.clips ?? []))
         .catch(() => {});
-      fetch(`/api/reports?camera=${cameraId}&date=${date}`)
-        .then((r) => r.json())
-        .then((d: { reports: AiReport[] }) => setReports(d.reports ?? []))
-        .catch(() => {});
-    };
     load();
     const t = setInterval(load, 4000);
     return () => clearInterval(t);
-  }, [cameraId, date]);
+  }, []);
 
-  const latestClip = clips[0];
-  const camera = useMemo(
-    () => cameras.find((c) => c.id === cameraId) ?? null,
-    [cameras, cameraId]
-  );
+  // Live tab: the focused camera's own recent reports (always "today").
+  useEffect(() => {
+    if (!focusCameraId || !today) return;
+    const load = () =>
+      fetch(`/api/reports?camera=${focusCameraId}&date=${today}`)
+        .then((r) => r.json())
+        .then((d: { reports: AiReport[] }) => setFocusReports(d.reports ?? []))
+        .catch(() => {});
+    load();
+    const t = setInterval(load, 4000);
+    return () => clearInterval(t);
+  }, [focusCameraId, today]);
+
+  // Day Clips tab: one camera's clips for the selected date.
+  useEffect(() => {
+    if (!dayCam || !date) return;
+    const load = () =>
+      fetch(`/api/clips?camera=${dayCam}&date=${date}`)
+        .then((r) => r.json())
+        .then((d: { clips: Clip[] }) => setDayClips(d.clips ?? []))
+        .catch(() => {});
+    load();
+    const t = setInterval(load, 4000);
+    return () => clearInterval(t);
+  }, [dayCam, date]);
+
+  // Analysis tab: every camera's reports for the selected date, newest first.
+  useEffect(() => {
+    if (!date) return;
+    const load = () =>
+      fetch(`/api/reports?date=${date}`)
+        .then((r) => r.json())
+        .then((d: { reports: AiReport[] }) => setAnalysisReports(d.reports ?? []))
+        .catch(() => {});
+    load();
+    const t = setInterval(load, 4000);
+    return () => clearInterval(t);
+  }, [date]);
+
+  const camNumber = useMemo(() => {
+    const m = new Map<string, string>();
+    cameras.forEach((c, i) => m.set(c.id, pad(i + 1)));
+    return m;
+  }, [cameras]);
+
+  const camById = useMemo(() => {
+    const m = new Map<string, Camera>();
+    cameras.forEach((c) => m.set(c.id, c));
+    return m;
+  }, [cameras]);
+
+  const focusCamera = focusCameraId ? camById.get(focusCameraId) ?? null : null;
+  const focusClip = liveClips.find((c) => c.camera_id === focusCameraId) ?? null;
+  const focusReport = focusReports[0] ?? null;
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#241b26] text-zinc-100">
+    <div className="flex min-h-screen flex-col bg-[#241b26] font-sans text-zinc-100">
       <header className="flex items-center justify-between border-b border-white/10 px-5 py-4">
         <div>
-          <p className="font-mono text-xs uppercase tracking-widest text-zinc-400">
+          <p className="font-mono text-[11px] uppercase tracking-widest text-zinc-400">
             Eye Site &middot; demo
           </p>
           <h1 className="text-lg font-semibold">Your Site</h1>
         </div>
-        <span className="font-mono text-xs text-zinc-400">
-          {cameras.length === 0 ? "connecting..." : `${cameras.length} camera(s)`}
-        </span>
+        <div className="text-right">
+          <p className="font-mono text-sm tabular-nums text-zinc-200">{clock ?? "--:--:--"}</p>
+          <p className="font-mono text-[11px] text-zinc-500">
+            {cameras.length === 0 ? "connecting..." : `${cameras.length} camera(s)`}
+          </p>
+        </div>
       </header>
 
       {cameras.length === 0 ? (
@@ -124,28 +200,6 @@ export default function Home() {
         </div>
       ) : (
         <>
-          {/* camera picker */}
-          <div className="flex gap-2 overflow-x-auto border-b border-white/10 px-5 py-3">
-            {cameras.map((c) => (
-              <button
-                key={c.id}
-                onClick={() => setCameraId(c.id)}
-                className={`whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-medium transition ${
-                  c.id === cameraId
-                    ? "border-white bg-white text-[#241b26]"
-                    : "border-white/20 text-zinc-300 hover:border-white/40"
-                }`}
-              >
-                {c.name}{" "}
-                <span
-                  className={c.status === "online" ? "text-emerald-500" : "text-zinc-500"}
-                >
-                  &bull;
-                </span>
-              </button>
-            ))}
-          </div>
-
           {/* Live / Day Clips / Analysis tabs */}
           <div className="flex gap-2 px-5 pt-4">
             {(["live", "clips", "analysis"] as View[]).map((v) => (
@@ -163,7 +217,7 @@ export default function Home() {
             ))}
           </div>
 
-          {/* date picker (only matters for Day Clips / Analysis) */}
+          {/* date picker (Day Clips / Analysis only) */}
           {view !== "live" && today && (
             <div className="flex gap-2 overflow-x-auto px-5 pt-3">
               {[today, ...dates.filter((d) => d !== today)].map((d) => (
@@ -182,44 +236,139 @@ export default function Home() {
             </div>
           )}
 
+          {/* camera picker (Day Clips only -- Live shows every camera at once) */}
+          {view === "clips" && (
+            <div className="flex gap-2 overflow-x-auto px-5 pt-3">
+              {cameras.map((c) => (
+                <button
+                  key={c.id}
+                  onClick={() => setDayCam(c.id)}
+                  className={`whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-medium transition ${
+                    c.id === dayCam
+                      ? "border-white bg-white text-[#241b26]"
+                      : "border-white/20 text-zinc-300 hover:border-white/40"
+                  }`}
+                >
+                  {camNumber.get(c.id)} {c.name}
+                </button>
+              ))}
+            </div>
+          )}
+
           <main className="flex-1 px-5 py-5">
             {view === "live" && (
               <div className="mx-auto max-w-md">
-                <div className="relative overflow-hidden rounded-lg border border-white/10 bg-black">
-                  {latestClip ? (
-                    <video
-                      key={latestClip.id}
-                      src={latestClip.video_path}
-                      autoPlay
-                      loop
-                      muted
-                      playsInline
-                      className="aspect-video w-full"
-                    />
-                  ) : (
-                    <div className="flex aspect-video w-full items-center justify-center text-xs text-zinc-500">
-                      waiting for first clip...
-                    </div>
-                  )}
-                  <span className="absolute left-2 top-2 flex items-center gap-1 rounded bg-black/60 px-2 py-0.5 font-mono text-[11px]">
-                    <span className="h-1.5 w-1.5 rounded-full bg-red-500" /> LIVE &middot;{" "}
-                    {camera?.name}
-                  </span>
+                <div className="grid grid-cols-2 gap-3">
+                  {cameras.map((c) => {
+                    const clip = liveClips.find((cl) => cl.camera_id === c.id);
+                    const isFocus = c.id === focusCameraId;
+                    return (
+                      <button
+                        key={c.id}
+                        onClick={() => setFocusCameraId(c.id)}
+                        className={`overflow-hidden rounded-lg border text-left transition ${
+                          isFocus
+                            ? "border-white"
+                            : "border-white/10 hover:border-white/30"
+                        }`}
+                      >
+                        <div className="relative aspect-video w-full bg-black">
+                          {clip ? (
+                            <video
+                              src={clip.video_path}
+                              autoPlay
+                              loop
+                              muted
+                              playsInline
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            <div className="flex h-full items-center justify-center font-mono text-[10px] text-zinc-600">
+                              no feed yet
+                            </div>
+                          )}
+                          <span className="absolute left-1.5 top-1.5 flex items-center gap-1 rounded bg-black/70 px-1.5 py-0.5 font-mono text-[10px]">
+                            <span
+                              className={`h-1.5 w-1.5 rounded-full ${
+                                c.status === "online" ? "bg-red-500" : "bg-zinc-600"
+                              }`}
+                            />
+                            {c.status === "online" ? "LIVE" : "OFFLINE"}
+                          </span>
+                          <span className="absolute right-1.5 top-1.5 rounded bg-black/70 px-1.5 py-0.5 font-mono text-[10px] text-zinc-300">
+                            {camNumber.get(c.id)}
+                          </span>
+                        </div>
+                        <div className="border-t border-white/10 bg-black/40 px-2 py-1.5">
+                          <p className="truncate font-mono text-[11px] uppercase tracking-wide text-zinc-300">
+                            {c.name}
+                          </p>
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
-                {latestClip && (
-                  <p className="mt-2 text-center text-xs text-zinc-500">
-                    last clip recorded {timeOf(latestClip.start_time)}
-                  </p>
+
+                {/* expanded view of the camera tapped above */}
+                {focusCamera && (
+                  <div className="mt-4 overflow-hidden rounded-lg border border-white/10 bg-black">
+                    <div className="relative aspect-video w-full bg-black">
+                      {focusClip ? (
+                        <video
+                          key={focusClip.id}
+                          src={focusClip.video_path}
+                          autoPlay
+                          loop
+                          muted
+                          playsInline
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-full items-center justify-center font-mono text-xs text-zinc-600">
+                          waiting for first clip...
+                        </div>
+                      )}
+                      <span className="absolute left-2 top-2 flex items-center gap-1 rounded bg-black/70 px-2 py-0.5 font-mono text-[11px]">
+                        <span className="h-1.5 w-1.5 rounded-full bg-red-500" /> LIVE
+                        &middot; {camNumber.get(focusCamera.id)} {focusCamera.name}
+                      </span>
+                    </div>
+                    {focusReport ? (
+                      <div className="border-t border-white/10 bg-black/40 p-3">
+                        <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-widest text-zinc-500">
+                          <span>the ai wrote &middot; {timeOf(focusReport.timestamp)}</span>
+                          {Boolean(focusReport.is_mock) && (
+                            <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-amber-400">
+                              mock
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-1 text-sm text-zinc-100">
+                          {focusReport.people_count ?? "?"} people.{" "}
+                          {focusReport.activity_text}
+                        </p>
+                        {isRealHazard(focusReport.hazard_text) && (
+                          <p className="mt-2 border-l-2 border-red-500 pl-2 text-sm text-red-300">
+                            {focusReport.hazard_text}
+                          </p>
+                        )}
+                      </div>
+                    ) : (
+                      <p className="border-t border-white/10 bg-black/40 p-3 text-xs text-zinc-500">
+                        no AI report yet for this camera today.
+                      </p>
+                    )}
+                  </div>
                 )}
               </div>
             )}
 
             {view === "clips" && (
               <div className="mx-auto max-w-md space-y-3">
-                {clips.length === 0 && (
+                {dayClips.length === 0 && (
                   <p className="text-sm text-zinc-500">No clips for this date yet.</p>
                 )}
-                {clips.map((c) => (
+                {dayClips.map((c) => (
                   <div
                     key={c.id}
                     className="overflow-hidden rounded-lg border border-white/10 bg-black/40"
@@ -240,37 +389,40 @@ export default function Home() {
 
             {view === "analysis" && (
               <div className="mx-auto max-w-md space-y-3">
-                {reports.length === 0 && (
+                {analysisReports.length === 0 && (
                   <p className="text-sm text-zinc-500">
                     No AI reports for this date yet.
                   </p>
                 )}
-                {reports.map((r) => (
-                  <div
-                    key={r.id}
-                    className="rounded-lg border border-white/10 bg-black/30 p-3"
-                  >
-                    <div className="flex items-center justify-between font-mono text-[11px] uppercase tracking-wide text-zinc-500">
-                      <span>
-                        the ai wrote &middot; {timeOf(r.timestamp)}
-                      </span>
-                      {Boolean(r.is_mock) && (
-                        <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-amber-400">
-                          mock
+                {analysisReports.map((r) => {
+                  const cam = camById.get(r.camera_id);
+                  return (
+                    <div
+                      key={r.id}
+                      className="rounded-lg border border-white/10 bg-black/30 p-3"
+                    >
+                      <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-widest text-zinc-500">
+                        <span>
+                          {camNumber.get(r.camera_id) ?? "--"} {cam?.name ?? r.camera_id}{" "}
+                          &middot; {timeOf(r.timestamp)}
                         </span>
-                      )}
-                    </div>
-                    <p className="mt-1 text-sm text-zinc-100">
-                      {r.people_count ?? "?"} people. {r.activity_text}
-                    </p>
-                    {r.hazard_text &&
-                      r.hazard_text.trim().toLowerCase() !== "none visible" && (
+                        {Boolean(r.is_mock) && (
+                          <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-amber-400">
+                            mock
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-1 text-sm text-zinc-100">
+                        {r.people_count ?? "?"} people. {r.activity_text}
+                      </p>
+                      {isRealHazard(r.hazard_text) && (
                         <p className="mt-2 border-l-2 border-red-500 pl-2 text-sm text-red-300">
                           {r.hazard_text}
                         </p>
                       )}
-                  </div>
-                ))}
+                    </div>
+                  );
+                })}
               </div>
             )}
           </main>
@@ -282,7 +434,7 @@ export default function Home() {
           Cameras
         </div>
         <div className="flex-1 py-3 text-center font-mono uppercase tracking-wide text-zinc-600">
-          Plan <span className="normal-case">(phase 2)</span>
+          Plan
         </div>
       </nav>
     </div>

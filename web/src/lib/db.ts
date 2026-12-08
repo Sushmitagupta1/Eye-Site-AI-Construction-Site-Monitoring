@@ -75,6 +75,14 @@ export function listDates(cameraId: string): string[] {
   return rows.map((r) => r.date);
 }
 
+// Distinct dates across every camera, for the date picker shared by all tabs.
+export function listAllDates(): string[] {
+  const rows = getDb()
+    .prepare("SELECT DISTINCT date FROM clips ORDER BY date DESC")
+    .all() as { date: string }[];
+  return rows.map((r) => r.date);
+}
+
 export function listClips(cameraId: string, date: string): Clip[] {
   return getDb()
     .prepare(
@@ -83,10 +91,33 @@ export function listClips(cameraId: string, date: string): Clip[] {
     .all(cameraId, date) as Clip[];
 }
 
+// Most recent clip per camera, across all cameras -- what the Live grid's
+// thumbnails show.
+export function listLatestClips(): Clip[] {
+  return getDb()
+    .prepare(
+      `SELECT c.* FROM clips c
+       JOIN (SELECT camera_id, MAX(start_time) AS mx FROM clips GROUP BY camera_id) m
+         ON c.camera_id = m.camera_id AND c.start_time = m.mx
+       ORDER BY c.camera_id`
+    )
+    .all() as Clip[];
+}
+
 export function listReports(cameraId: string, date: string): AiReport[] {
   return getDb()
     .prepare(
       "SELECT * FROM ai_reports WHERE camera_id = ? AND timestamp LIKE ? ORDER BY timestamp DESC"
     )
     .all(cameraId, `${date}%`) as AiReport[];
+}
+
+// Every camera's reports for a date, newest first -- the Analysis tab's
+// combined feed (matches the demo: all cameras listed together per time).
+export function listReportsAllCameras(date: string): AiReport[] {
+  return getDb()
+    .prepare(
+      "SELECT * FROM ai_reports WHERE timestamp LIKE ? ORDER BY timestamp DESC"
+    )
+    .all(`${date}%`) as AiReport[];
 }
