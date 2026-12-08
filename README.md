@@ -168,7 +168,7 @@ the full executable path (for example `C:\ffmpeg\ffmpeg.exe`).
 ### 1. Clone and start the web app
 
 ```bash
-git clone <your-repo-url> eye-site-demo
+git clone https://github.com/Sushmitagupta1/Eye-Site-AI-Construction-Site-Monitoring.git eye-site-demo
 cd eye-site-demo/web
 npm install
 npm run dev
