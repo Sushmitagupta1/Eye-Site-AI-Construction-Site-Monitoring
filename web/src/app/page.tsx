@@ -87,16 +87,16 @@ export default function Home() {
 
   // Clock + "today" only ever get read after mount, never during render.
   useEffect(() => {
-    const tick = () => {
+    const setNow = () => {
       const now = new Date();
+      const t = todayStr();
       setClock(clockStr());
       setOsd(`${now.toISOString().slice(0, 10)} ${clockStr()}`);
+      setToday(t);
+      setDate((cur) => cur ?? t);
     };
-    tick();
-    const t = todayStr();
-    setToday(t);
-    setDate((cur) => cur ?? t);
-    const timer = setInterval(tick, 1000);
+    setNow();
+    const timer = setInterval(setNow, 1000);
     return () => clearInterval(timer);
   }, []);
 
@@ -234,7 +234,7 @@ export default function Home() {
       <AnimatePresence mode="wait">
         {section === "plan" ? (
           <motion.main key="plan" {...fadeSlide} className="flex-1 px-5 py-6">
-            <PlanView tasks={scheduleTasks} />
+            <PlanView tasks={scheduleTasks} today={today} />
           </motion.main>
         ) : cameras.length === 0 ? (
           <motion.div

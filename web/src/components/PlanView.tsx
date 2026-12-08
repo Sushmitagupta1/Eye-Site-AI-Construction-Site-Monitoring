@@ -47,12 +47,18 @@ function durationDays(startIso: string, endIso: string): number {
   return dayNum(endIso) - dayNum(startIso) + 1;
 }
 
-export default function PlanView({ tasks }: { tasks: ScheduleTask[] }) {
+export default function PlanView({
+  tasks,
+  today,
+}: {
+  tasks: ScheduleTask[];
+  today: string | null;
+}) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [picture, setPicture] = useState<"whole" | "names">("names");
 
   const chart = useMemo(() => {
-    if (tasks.length === 0) return null;
+    if (tasks.length === 0 || !today) return null;
 
     const days = tasks.flatMap((t) => [
       dayNum(t.planned_start),
@@ -64,7 +70,7 @@ export default function PlanView({ tasks }: { tasks: ScheduleTask[] }) {
     const start = Math.min(...days) - pad;
     const end = Math.max(...days) + pad;
     const pct = (iso: string) => ((dayNum(iso) - start) / (end - start)) * 100;
-    const today = Math.floor(Date.now() / 86_400_000);
+    const todayDay = dayNum(today);
 
     const months: { label: string; pct: number }[] = [];
     const cursor = new Date(start * 86_400_000);
@@ -87,13 +93,13 @@ export default function PlanView({ tasks }: { tasks: ScheduleTask[] }) {
 
     return {
       pct,
-      todayPct: ((today - start) / (end - start)) * 100,
+      todayPct: ((todayDay - start) / (end - start)) * 100,
       months,
       phases,
-      dayOfProject: today - projectStart + 1,
+      dayOfProject: todayDay - projectStart + 1,
       totalProjectDays: projectEnd - projectStart + 1,
     };
-  }, [tasks]);
+  }, [tasks, today]);
 
   if (!chart) {
     return (

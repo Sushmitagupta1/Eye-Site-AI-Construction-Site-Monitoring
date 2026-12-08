@@ -1,36 +1,47 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Eye Site — web app
 
-## Getting Started
+The Next.js dashboard for the Eye Site demo. It reads the shared SQLite
+database and storage folder written by `../ingestion/worker.py`.
 
-First, run the development server:
+For the full project overview, architecture, API reference, and setup guide,
+see the [root README](../README.md).
+
+## Run locally
+
+From this directory:
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open <http://localhost:3000>. In a second terminal, start the simulated camera:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+cd ../ingestion
+pip install -r requirements.txt
+cp .env.example .env
+python worker.py
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Requirements
 
-## Learn More
+- Node.js 22+ (required by `better-sqlite3` 13)
+- ffmpeg (only for the ingestion worker)
 
-To learn more about Next.js, take a look at the following resources:
+## Scripts
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Development server with Turbopack |
+| `npm run build` | Production build (includes TypeScript checks) |
+| `npm run start` | Serve the production build |
+| `npm run lint` | Run ESLint |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Where things live
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `src/app/page.tsx` — dashboard shell and the Live / Day Clips / Analysis views
+- `src/app/api/` — camera, clip, report, and schedule JSON endpoints
+- `src/components/PlanView.tsx` — Plan vs Actual Gantt
+- `src/lib/db.ts` — schema, queries, and the sample schedule seed
+- `public/storage/` — generated clips/frames (git-ignored)
