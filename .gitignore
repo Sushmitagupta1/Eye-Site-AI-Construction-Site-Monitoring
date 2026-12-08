@@ -1,0 +1,13 @@
+# generated at runtime -- don't commit the demo's fake camera footage or DB
+/data/
+/web/public/storage/
+
+# python
+__pycache__/
+*.pyc
+/ingestion/.venv/
+/ingestion/.env
+
+# editors
+.vscode/
+.idea/
